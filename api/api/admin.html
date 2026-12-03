@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gtviral.xyz — Link Shortener</title>
+  <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-light: #dcfce7;
+      --bg: #f0fdf4;
+      --white: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #bbf7d0;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    #loginBox {
+      max-width: 380px; margin: 14vh auto; background: var(--white);
+      padding: 32px; border-radius: 16px; border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(22, 163, 74, 0.08); text-align: center;
+    }
+    .brand { font-size: 24px; font-weight: 800; color: var(--green); margin-bottom: 6px; letter-spacing: -0.5px; }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+
+    input {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 14px; outline: none; transition: 0.2s; background: var(--white);
+    }
+    input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+
+    button {
+      background: var(--green); color: var(--white); border: none; padding: 12px 18px;
+      border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: var(--green-dark); }
+
+    #dashboard { display: none; max-width: 920px; margin: 0 auto; padding: 24px 16px 60px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--white); padding: 16px 22px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.05);
+    }
+    .badge { background: var(--green-light); color: var(--green-dark); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-left: 8px; }
+    .logout-btn { background: #f1f5f9; color: var(--text); padding: 8px 14px; font-size: 13px; }
+    .logout-btn:hover { background: #e2e8f0; }
+
+    .card {
+      background: var(--white); padding: 22px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.05);
+    }
+    .card h3 { margin: 0 0 14px; font-size: 16px; color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .result-bar {
+      display: none; margin-top: 14px; padding: 12px 16px; background: var(--green-light);
+      border-radius: 10px; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .result-bar a { color: var(--green-dark); font-weight: 700; text-decoration: none; word-break: break-all; }
+
+    .search-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .search-row input { max-width: 300px; padding: 9px 12px; }
+
+    .link-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap;
+    }
+    .link-item:last-child { border-bottom: none; }
+    .link-info { min-width: 220px; flex: 1; }
+    .short-url { font-weight: 700; color: var(--green-dark); text-decoration: none; font-size: 15px; }
+    .long-url { font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 3px; }
+    .actions { display: flex; gap: 8px; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-outline { background: var(--green-light); color: var(--green-dark); }
+    .btn-outline:hover { background: #bbf7d0; }
+    .btn-del { background: #fee2e2; color: var(--danger); }
+    .btn-del:hover { background: #fecaca; }
+
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--green-dark);
+      color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px;
+      font-weight: 600; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .err { color: var(--danger); font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <div id="loginBox">
+    <div class="brand">gtviral.xyz</div>
+    <div class="sub">Admin Dashboard Login</div>
+    <input type="password" id="passInput" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') login()" />
+    <button style="width:100%; margin-top:12px;" onclick="login()">Login</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+
+  <div id="dashboard">
+    <div class="topbar">
+      <div>
+        <span class="brand" style="font-size:20px;">gtviral.xyz</span>
+        <span class="badge" id="countBadge">0 Links</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="card">
+      <h3>Create New Short Link</h3>
+      <div class="form-grid">
+        <input type="url" id="longUrl" placeholder="Paste Long URL (https://...)" />
+        <input type="text" id="customCode" placeholder="Custom code (optional)" />
+        <button onclick="createLink()" id="createBtn">Shorten</button>
+      </div>
+      <div id="createErr" class="err"></div>
+      <div class="result-bar" id="resultBar">
+        <a id="newLinkAnchor" href="#" target="_blank"></a>
+        <button class="btn-sm" onclick="copyText(document.getElementById('newLinkAnchor').textContent)">Copy</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="search-row">
+        <h3 style="margin:0;">All Short Links</h3>
+        <input type="text" id="searchInput" placeholder="Search code or URL..." oninput="renderLinks()" />
+      </div>
+      <div id="linksList">Loading...</div>
+    </div>
+  </div>
+
+  <div id="toast">Copied!</div>
+
+  <script>
+    const DOMAIN = window.location.origin;
+    let ADMIN_PASS = sessionStorage.getItem("gtviral_pass") || "";
+    let ALL_LINKS = [];
+
+    if (ADMIN_PASS) verifyAndLoad();
+
+    async function login() {
+      ADMIN_PASS = document.getElementById("passInput").value.trim();
+      if (!ADMIN_PASS) return;
+      document.getElementById("loginErr").textContent = "";
+      await verifyAndLoad(true);
+    }
+
+    async function verifyAndLoad(fromForm = false) {
+      const res = await fetch("/api/links", {
+        headers: { "x-admin-password": ADMIN_PASS }
+      });
+      if (res.status === 401) {
+        sessionStorage.removeItem("gtviral_pass");
+        if (fromForm) document.getElementById("loginErr").textContent = "Wrong password!";
+        return;
+      }
+      sessionStorage.setItem("gtviral_pass", ADMIN_PASS);
+      ALL_LINKS = await res.json();
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("dashboard").style.display = "block";
+      renderLinks();
+    }
+
+    function logout() {
+      sessionStorage.removeItem("gtviral_pass");
+      location.reload();
+    }
+
+    async function createLink() {
+      const url = document.getElementById("longUrl").value.trim();
+      const code = document.getElementById("customCode").value.trim();
+      const errEl = document.getElementById("createErr");
+      const btn = document.getElementById("createBtn");
+      errEl.textContent = "";
+
+      if (!url) { errEl.textContent = "URL enter karein"; return; }
+      btn.disabled = true; btn.textContent = "Saving...";
+
+      try {
+        const res = await fetch("/api/links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-admin-password": ADMIN_PASS },
+          body: JSON.stringify({ url, code })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || "Error saving link";
+        } else {
+          const fullShort = `${DOMAIN}/${data.code}`;
+          document.getElementById("newLinkAnchor").href = fullShort;
+          document.getElementById("newLinkAnchor").textContent = fullShort;
+          document.getElementById("resultBar").style.display = "flex";
+          document.getElementById("longUrl").value = "";
+          document.getElementById("customCode").value = "";
+          ALL_LINKS.unshift(data);
+          renderLinks();
+          showToast("Short link created!");
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = "Shorten";
+      }
+    }
+
+    async function deleteLink(code) {
+      if (!confirm(`Delete /${code}?`)) return;
+      await fetch(`/api/links?code=${encodeURIComponent(code)}`, {
+        method: "DELETE",
+        headers: { "x-admin-password": ADMIN_PASS }
+      });
+      ALL_LINKS = ALL_LINKS.filter(l => l.code !== code);
+      renderLinks();
+      showToast("Link deleted");
+    }
+
+    function renderLinks() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const filtered = ALL_LINKS.filter(l =>
+        l.code.toLowerCase().includes(q) || l.url.toLowerCase().includes(q)
+      );
+      document.getElementById("countBadge").textContent = `${ALL_LINKS.length} Links`;
+
+      const container = document.getElementById("linksList");
+      if (!filtered.length) {
+        container.innerHTML = `<div style="color:#64748b;padding:12px 0;">No links found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(l => {
+        const shortUrl = `${DOMAIN}/${l.code}`;
+        const safeUrl = l.url.replace(/"/g, "&quot;");
+        return `
+          <div class="link-item">
+            <div class="link-info">
+              <a class="short-url" href="${shortUrl}" target="_blank">${shortUrl}</a>
+              <div class="long-url">${safeUrl}</div>
+            </div>
+            <div class="actions">
+              <button class="btn-sm btn-outline" onclick="copyText('${shortUrl}')">Copy</button>
+              <button class="btn-sm btn-del" onclick="deleteLink('${l.code}')">Delete</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      showToast("Copied to clipboard!");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2000);
+    }
+  </script>
+</body>
+</html>
